@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C8 Z06 Configurator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f5f5f5;
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .container {
+      display: flex;
+      max-width: 2500px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* Left Column - Image Display */
+    .image-section {
+      flex: 1;
+      padding: 40px 22px 40px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .main-image-container {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-width: 1920px;
+      max-height: 1080px;
+      background: #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .gallery-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .gallery-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-layer-body { z-index: 1; }
+    .gallery-layer-wheel { z-index: 2; }
+
+    .gallery-layer-wheel img {
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-mode: luminance;
+      mask-mode: luminance;
+    }
+    .gallery-layer-caliper { z-index: 3; }
+
+    .gallery-layer-caliper img {
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-mode: luminance;
+      mask-mode: luminance;
+    }
+
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #000;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      z-index: 2;
+    }
+
+    .nav-arrow:hover {
+      background: #dc2626;
+      border-color: rgba(255, 255, 255, 0.8);
+    }
+
+    .nav-arrow:hover svg {
+      stroke: #000;
+    }
+
+    .nav-arrow svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .main-image-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .nav-arrow.prev {
+      left: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .nav-arrow.next {
+      right: 0;
+      transform: translate(50%, -50%);
+    }
+
+    .image-counter {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.5);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .dot.active {
+      background: #333;
+    }
+
+    .thumbnail-gallery {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .thumbnail {
+      position: relative;
+      width: 120px;
+      height: 90px;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+
+    .thumbnail:hover {
+      opacity: 0.9;
+    }
+
+    .thumbnail.active {
+      border-color: #2563eb;
+    }
+
+    .thumbnail-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .thumbnail-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumbnail-layer-body { z-index: 1; }
+    .thumbnail-layer-wheel { z-index: 2; }
+    .thumbnail-layer-caliper { z-index: 3; }
+
+    .thumbnail-layer-wheel img,
+    .thumbnail-layer-caliper img {
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-mode: luminance;
+      mask-mode: luminance;
+    }
+
+    /* Right Column - Configurator */
+    .configurator-section {
+      width: 420px;
+      padding: 40px 40px 40px 22px;
+      display: flex;
+      align-items: flex-start;
+    }
+
+    .configurator-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      padding: 40px;
+      width: 100%;
+    }
+
+    .configurator-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: #333;
+    }
+
+    .configurator-title-accent {
+      color: #dc2626;
+    }
+
+    .configurator-image {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 32px;
+      display: block;
+    }
+
+    .config-option {
+      margin-bottom: 24px;
+    }
+
+    .config-option:last-child {
+      margin-bottom: 0;
+    }
+
+    .config-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .config-select {
+      width: 100%;
+      padding: 12px 40px 12px 16px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 14px center;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .config-select:hover {
+      border-color: #9ca3af;
+    }
+
+    .config-select:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Left Column -->
+    <section class="image-section">
+      <div class="main-image-wrapper">
+        <div class="main-image-container">
+          <div class="gallery-layer gallery-layer-body" id="bodyColorLayer">
+            <img id="bodyColorImage" src="images/C5/Body/Anniversary Red/1.webp" alt="">
+          </div>
+          <div class="gallery-layer gallery-layer-wheel" id="wheelLayer">
+            <img id="wheelLayerImage" src="" alt="">
+          </div>
+          <div class="gallery-layer gallery-layer-caliper" id="caliperLayer">
+            <img id="caliperLayerImage" src="" alt="">
+          </div>
+          <span class="image-counter" id="imageCounter">1/10</span>
+        </div>
+        <button class="nav-arrow prev" id="prevArrow" aria-label="Previous image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <button class="nav-arrow next" id="nextArrow" aria-label="Next image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="carousel-dots" id="carouselDots"></div>
+
+      <div class="thumbnail-gallery" id="thumbnailGallery"></div>
+    </section>
+
+    <!-- Right Column -->
+    <section class="configurator-section">
+      <div class="configurator-card">
+        <h1 class="configurator-title"><span class="configurator-title-accent">C5</span> Configurator</h1>
+        <img class="configurator-image" id="wheelMainImage" src="images/wheelsMain/Daytona Titanium Brushed.webp" alt="Wheel">
+
+        <div class="config-option">
+          <label class="config-label" for="wheelColor">WHEEL COLOR</label>
+          <select class="config-select" id="wheelColor">
+            <!-- Options populated from wheelsMain -->
+          </select>
+        </div>
+
+        <div class="config-option">
+          <label class="config-label" for="exteriorPaint">EXTERIOR PAINT</label>
+          <select class="config-select" id="exteriorPaint">
+            <!-- Options populated from paint-colors -->
+          </select>
+        </div>
+
+        <div class="config-option">
+          <label class="config-label" for="brakeCalipers">BRAKE CALIPERS</label>
+          <select class="config-select" id="brakeCalipers">
+            <!-- Options populated from calipersMain -->
+          </select>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let images = [];
+    let currentIndex = 0;
+
+    const bodyColorImage = document.getElementById('bodyColorImage');
+    const wheelLayerImage = document.getElementById('wheelLayerImage');
+    const caliperLayerImage = document.getElementById('caliperLayerImage');
+    const imageCounter = document.getElementById('imageCounter');
+    const carouselDots = document.getElementById('carouselDots');
+    const thumbnailGallery = document.getElementById('thumbnailGallery');
+    const exteriorPaint = document.getElementById('exteriorPaint');
+    const wheelColor = document.getElementById('wheelColor');
+    const wheelMainImage = document.getElementById('wheelMainImage');
+    const brakeCalipers = document.getElementById('brakeCalipers');
+
+    function getImagePath(folderName) {
+      return `images/C5/Body/${folderName}`;
+    }
+
+    let wheelOptions = [];
+
+    function getWheelLayerSrc(bodyImagePath) {
+      const filename = bodyImagePath.split('/').pop();
+      const opt = wheelOptions.find(o => o.value === wheelColor.value);
+      const basePath = opt ? opt.layerPath : (wheelOptions[0]?.layerPath || 'images/C5/Wheels/Daytona/Titanium');
+      return `${basePath}/${filename}`;
+    }
+
+    const wheelLayer = document.getElementById('wheelLayer');
+    const maskBasePath = 'images/C5/Masks/wheelTire';
+
+    function getWheelMaskSrc(bodyImagePath) {
+      const filename = bodyImagePath.split('/').pop();
+      return `${maskBasePath}/${filename}`;
+    }
+
+    function applyWheelMaskToImg(imgEl, bodyImagePath) {
+      const maskSrc = getWheelMaskSrc(bodyImagePath);
+      if (maskInvert) {
+        imgEl.style.webkitMaskImage = `linear-gradient(white, white), url('${maskSrc}')`;
+        imgEl.style.maskImage = `linear-gradient(white, white), url('${maskSrc}')`;
+        imgEl.style.webkitMaskComposite = 'xor';
+        imgEl.style.maskComposite = 'exclude';
+      } else {
+        imgEl.style.webkitMaskImage = `url('${maskSrc}')`;
+        imgEl.style.maskImage = `url('${maskSrc}')`;
+        imgEl.style.webkitMaskComposite = '';
+        imgEl.style.maskComposite = '';
+      }
+    }
+
+    const maskInvert = false;
+
+    function applyWheelMask(bodyImagePath) {
+      applyWheelMaskToImg(wheelLayerImage, bodyImagePath);
+    }
+
+    const GALLERY_ORDER = [1, 2, 8, 6, 12, 3, 7, 9, 4, 10, 11];
+
+    function reorderImagesByGalleryOrder(imgList) {
+      const byNum = {};
+      imgList.forEach(img => {
+        const m = img.match(/(\d+)\.webp$/);
+        if (m) byNum[parseInt(m[1], 10)] = img;
+      });
+      return GALLERY_ORDER.filter(n => byNum[n]).map(n => byNum[n]);
+    }
+
+    function buildGalleryElements() {
+      carouselDots.innerHTML = '';
+      thumbnailGallery.innerHTML = '';
+      images.forEach((_, i) => {
+        const dot = document.createElement('button');
+        dot.className = `dot${i === 0 ? ' active' : ''}`;
+        dot.setAttribute('aria-label', `View image ${i + 1}`);
+        dot.addEventListener('click', () => updateMainImage(i));
+        carouselDots.appendChild(dot);
+      });
+      images.forEach((_, i) => {
+        const thumb = document.createElement('div');
+        thumb.className = `thumbnail${i === 0 ? ' active' : ''}`;
+        thumb.dataset.index = i;
+
+        const bodyLayer = document.createElement('div');
+        bodyLayer.className = 'thumbnail-layer thumbnail-layer-body';
+        const bodyImg = document.createElement('img');
+        bodyImg.src = images[i];
+        bodyImg.alt = `View ${i + 1}`;
+        bodyLayer.appendChild(bodyImg);
+
+        const wheelLayer = document.createElement('div');
+        wheelLayer.className = 'thumbnail-layer thumbnail-layer-wheel';
+        const wheelImg = document.createElement('img');
+        wheelImg.src = getWheelLayerSrc(images[i]);
+        applyWheelMaskToImg(wheelImg, images[i]);
+        wheelLayer.appendChild(wheelImg);
+
+        const caliperLayer = document.createElement('div');
+        caliperLayer.className = 'thumbnail-layer thumbnail-layer-caliper';
+        const caliperImg = document.createElement('img');
+        caliperImg.src = getCaliperLayerSrc(images[i]);
+        applyCaliperMaskToImg(caliperImg, images[i]);
+        caliperLayer.appendChild(caliperImg);
+
+        thumb.appendChild(bodyLayer);
+        thumb.appendChild(wheelLayer);
+        thumb.appendChild(caliperLayer);
+        thumb.addEventListener('click', () => updateMainImage(i));
+        thumbnailGallery.appendChild(thumb);
+      });
+    }
+
+    function updateThumbnailLayers() {
+      document.querySelectorAll('.thumbnail').forEach((thumb) => {
+        const i = parseInt(thumb.dataset.index, 10);
+        if (i < 0 || i >= images.length) return;
+        const bodyPath = images[i];
+        const bodyImg = thumb.querySelector('.thumbnail-layer-body img');
+        const wheelImg = thumb.querySelector('.thumbnail-layer-wheel img');
+        const caliperImg = thumb.querySelector('.thumbnail-layer-caliper img');
+        if (bodyImg) bodyImg.src = bodyPath;
+        if (wheelImg) {
+          wheelImg.src = getWheelLayerSrc(bodyPath);
+          applyWheelMaskToImg(wheelImg, bodyPath);
+        }
+        if (caliperImg) {
+          caliperImg.src = getCaliperLayerSrc(bodyPath);
+          applyCaliperMaskToImg(caliperImg, bodyPath);
+        }
+      });
+    }
+
+    async function loadPaintImages(folderName) {
+      let filenames = [];
+      try {
+        const res = await fetch(`/api/paint-images?color=${encodeURIComponent(folderName)}`);
+        if (res.ok) filenames = await res.json();
+      } catch (e) {
+        console.warn('Failed to fetch images for', folderName);
+      }
+      const basePath = getImagePath(folderName);
+      images = reorderImagesByGalleryOrder(filenames.map(f => `${basePath}/${f}`));
+      currentIndex = Math.min(currentIndex, Math.max(0, images.length - 1));
+
+      buildGalleryElements();
+
+      if (images.length > 0) {
+        bodyColorImage.src = images[currentIndex];
+        wheelLayerImage.src = getWheelLayerSrc(images[currentIndex]);
+        applyWheelMask(images[currentIndex]);
+        updateCaliperLayer();
+        imageCounter.textContent = `${currentIndex + 1}/${images.length}`;
+        document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+        document.querySelectorAll('.thumbnail').forEach((t, i) => t.classList.toggle('active', i === currentIndex));
+      }
+    }
+
+    const caliperMaskBasePath = 'images/C5/Masks/caliper';
+
+    function getCaliperLayerSrc(bodyImagePath) {
+      const filename = bodyImagePath.split('/').pop();
+      const color = brakeCalipers.value;
+      return `images/C5/Body/${color}/${filename}`;
+    }
+
+    function getCaliperMaskSrc(bodyImagePath) {
+      const filename = bodyImagePath.split('/').pop();
+      return `${caliperMaskBasePath}/${filename}`;
+    }
+
+    const caliperMaskInvert = false;
+
+    function applyCaliperMaskToImg(imgEl, bodyImagePath) {
+      const maskSrc = getCaliperMaskSrc(bodyImagePath);
+      if (caliperMaskInvert) {
+        imgEl.style.webkitMaskImage = `linear-gradient(white, white), url('${maskSrc}')`;
+        imgEl.style.maskImage = `linear-gradient(white, white), url('${maskSrc}')`;
+        imgEl.style.webkitMaskComposite = 'xor';
+        imgEl.style.maskComposite = 'exclude';
+      } else {
+        imgEl.style.webkitMaskImage = `url('${maskSrc}')`;
+        imgEl.style.maskImage = `url('${maskSrc}')`;
+        imgEl.style.webkitMaskComposite = '';
+        imgEl.style.maskComposite = '';
+      }
+    }
+
+    function applyCaliperMask(bodyImagePath) {
+      applyCaliperMaskToImg(caliperLayerImage, bodyImagePath);
+    }
+
+    function updateCaliperLayer() {
+      if (images.length > 0 && brakeCalipers.value) {
+        caliperLayerImage.src = getCaliperLayerSrc(images[currentIndex]);
+        applyCaliperMask(images[currentIndex]);
+      }
+    }
+
+    function updateMainImage(index) {
+      currentIndex = index;
+      bodyColorImage.src = images[index];
+      wheelLayerImage.src = getWheelLayerSrc(images[index]);
+      applyWheelMask(images[index]);
+      updateCaliperLayer();
+      imageCounter.textContent = `${index + 1}/${images.length}`;
+
+      document.querySelectorAll('.dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+
+      document.querySelectorAll('.thumbnail').forEach((thumb, i) => {
+        thumb.classList.toggle('active', i === index);
+      });
+    }
+
+    async function init() {
+      // Fetch paint colors from server (reads Body folder on every request)
+      let paintColors = [];
+      try {
+        const res = await fetch('/api/paint-colors');
+        if (res.ok) paintColors = await res.json();
+      } catch (e) {
+        console.warn('Run "node server.js" and open http://localhost:8080 to load paint options.');
+      }
+
+      const defaultColor = paintColors.includes('Torch Red') ? 'Torch Red' : paintColors[0];
+      paintColors.forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === defaultColor) opt.selected = true;
+        exteriorPaint.appendChild(opt);
+      });
+
+      // Brake calipers - populate before loadPaintImages so thumbnails have caliper layers
+      const defaultCaliper = paintColors.includes('Torch Red') ? 'Torch Red' : paintColors[0];
+      paintColors.forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === defaultCaliper) opt.selected = true;
+        brakeCalipers.appendChild(opt);
+      });
+
+      await loadPaintImages(exteriorPaint.value);
+
+      // Wheel color - built from API (scans C5/Wheels folder structure)
+      try {
+        const wheelRes = await fetch('/api/wheel-options');
+        if (wheelRes.ok) wheelOptions = await wheelRes.json();
+      } catch (e) {
+        console.warn('Failed to fetch wheel options');
+      }
+      wheelOptions.forEach((o, i) => {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        if (i === 0) opt.selected = true;
+        wheelColor.appendChild(opt);
+      });
+      const sel = wheelOptions.find(o => o.value === wheelColor.value);
+      wheelMainImage.src = (sel?.mainImage) || (images.length > 0 ? getWheelLayerSrc(images[0]) : '');
+      if (images.length > 0) {
+        wheelLayerImage.src = getWheelLayerSrc(images[currentIndex]);
+      }
+      wheelColor.addEventListener('change', (e) => {
+        const sel = wheelOptions.find(o => o.value === e.target.value);
+        wheelMainImage.src = (sel?.mainImage) || (images.length > 0 ? getWheelLayerSrc(images[currentIndex]) : '');
+        if (images.length > 0) {
+          wheelLayerImage.src = getWheelLayerSrc(images[currentIndex]);
+          applyWheelMask(images[currentIndex]);
+          updateThumbnailLayers();
+        }
+      });
+
+      updateCaliperLayer();
+      brakeCalipers.addEventListener('change', () => {
+        updateCaliperLayer();
+        updateThumbnailLayers();
+      });
+
+      // Prev/Next arrow handlers
+      document.getElementById('prevArrow').addEventListener('click', () => {
+        const prev = currentIndex === 0 ? images.length - 1 : currentIndex - 1;
+        updateMainImage(prev);
+      });
+      document.getElementById('nextArrow').addEventListener('click', () => {
+        const next = currentIndex === images.length - 1 ? 0 : currentIndex + 1;
+        updateMainImage(next);
+      });
+
+      // Exterior paint - change image source folder
+      exteriorPaint.addEventListener('change', (e) => {
+        loadPaintImages(e.target.value);
+      });
+
+      // Other configurator dropdowns
+      document.querySelectorAll('.config-select:not(#exteriorPaint):not(#wheelColor):not(#brakeCalipers)').forEach(select => {
+        select.addEventListener('change', (e) => {
+          console.log(`${e.target.id}: ${e.target.value}`);
+        });
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
